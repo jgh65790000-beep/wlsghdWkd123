@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>충청에너지서비스 | 직무역량 평가 시스템</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        :root { --sk-red: #E52521; --sk-orange: #F9A11B; }
+        body { font-family: 'NanumSquareRound', sans-serif; background: #F4F6F9; }
+        .bg-gradient-sk { background: linear-gradient(135deg, var(--sk-red), var(--sk-orange)); }
+        .glass { background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(10px); }
+        .result-card { border-left: 5px solid var(--sk-red); transition: all 0.3s; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-2xl glass rounded-[2rem] shadow-2xl p-8 transition-all duration-500">
+        <div id="content-area"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const quizData = [
+                { type: "short", q: "현장에서 발견한 시설물 이상 징후나 시스템(TSMS)과의 불일치 정보를 발견했을 때, 취해야 할 행동을 서술하시오.", s: [], a: "" },
+                { type: "short", q: "정압기 점검 중 '정압기 정상 작동 상태' 일 경우 확인해야 할 핵심 사항을 적으시오.", s: [], a: "" },
+                { type: "short", q: "비상상황 대응 프로세스의 일반적인 단계 순서를 쓰시오.", s: [], a: "" },
+                { type: "short", q: "밸브 자율검사 시 '밸브박스 내부'를 점검하는 이유를 설명하시오.", s: [], a: "" },
+                { type: "short", q: "공급시설파트 담당으로서, 비상상황 발생 시 해야 하는 행동에 대해서 서술하시오.", s: [], a: "" },
+                { type: "short", q: "굴착공사 현장에서 도면 정보가 의심될 때 해야 할 일은?", s: [], a: "" },
+                { type: "short", q: "비상상황 발생 시 가장 우선순위는?", s: [], a: "" },
+                { type: "choice", q: "정압기실 내 가스 누출이 의심될 때, 가장 먼저 취해야 할 안전 조치는?", s: ["전기 스위치를 켜서 조명을 확보한다.", "즉시 내부 환기를 실시하고 방폭 조치를 취한다.", "누출 위치를 찾기 위해 라이터 불을 사용한다.", "신속히 사진을 찍어 SNS에 공유한다."], a: "즉시 내부 환기를 실시하고 방폭 조치를 취한다." },
+                { type: "choice", q: "비상상황 대응 프로세스 중 '상황 보고 및 전파' 단계에서 가장 핵심적인 정보는?", s: ["사고 발생 장소, 시간, 상황(규모), 연락처", "사고 현장의 날씨와 온도", "담당자의 개인적인 의견", "향후 회식 계획"], a: "사고 발생 장소, 시간, 상황(규모), 연락처" },
+                { type: "choice", q: "전산 시스템 대장에는 '밸브'가 있는데 현장에는 아무것도 없다. 가장 먼저 해야 할 일은?", s: ["시스템을 삭제한다.", "인근 주민에게 물어본다.", "현장 사진을 촬영하고 관할 부서에 대장 불일치 신고를 한다.", "그냥 없는 것으로 간주하고 업무를 처리한다."], a: "현장 사진을 촬영하고 관할 부서에 대장 불일치 신고를 한다." },
+                { type: "choice", q: "비상 훈련 중 '현장 대응' 단계에서 작업자가 반드시 갖추어야 할 태도는?", s: ["형식적으로 훈련에 참여한다.", "실제 상황이라 가정하고 매뉴얼대로 침착하게 대응한다.", "시간이 빨리 지나가기만을 기다린다.", "담당자가 시키는 대로만 하고 스스로 생각하지 않는다."], a: "실제 상황이라 가정하고 매뉴얼대로 침착하게 대응한다." }
+            ];
+
+            let state = { view: 'login', user: {dept: '', name: ''}, answers: {} };
+
+            window.startQuiz = () => {
+                const d = document.getElementById('deptInput');
+                const n = document.getElementById('nameInput');
+                if(!d.value || !n.value) return alert("부서와 성명을 입력하세요.");
+                state.user = {dept: d.value, name: n.value};
+                state.view = 'quiz'; render();
+            };
+
+            window.submitQuiz = () => { state.view = 'result'; render(); };
+            
+            window.setAnswer = (idx, val) => {
+                const container = document.getElementById('quiz-container');
+                const scrollPos = container ? container.scrollTop : 0;
+                state.answers[idx] = val;
+                render();
+                if(document.getElementById('quiz-container')) document.getElementById('quiz-container').scrollTop = scrollPos;
+            };
+
+            window.downloadImage = () => {
+                const target = document.getElementById('capture-area');
+                html2canvas(target, { scale: 2, useCORS: true, backgroundColor: "#ffffff" }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `평가결과_${state.user.name}.png`;
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+                });
+            };
+
+            function render() {
+                const el = document.getElementById('content-area');
+                if (state.view === 'login') {
+                    el.innerHTML = `
+                        <div class="text-center space-y-6">
+                            <div class="w-20 h-20 bg-gradient-sk rounded-3xl mx-auto flex items-center justify-center text-white text-3xl shadow-lg"><i class="fa-solid fa-graduation-cap"></i></div>
+                            <h1 class="text-2xl font-black text-gray-900">직무역량 평가</h1>
+                            <div class="space-y-3"><input type="text" id="deptInput" placeholder="부서명" class="w-full p-4 bg-gray-50 border-0 rounded-2xl"><input type="text" id="nameInput" placeholder="성명" class="w-full p-4 bg-gray-50 border-0 rounded-2xl"><button onclick="startQuiz()" class="w-full bg-gray-900 text-white py-4 rounded-2xl font-bold hover:bg-black transition">평가 시작</button></div>
+                        </div>`;
+                } else if (state.view === 'quiz') {
+                    el.innerHTML = `
+                        <div class="space-y-6">
+                            <h2 class="font-bold text-xl"><i class="fa-solid fa-fire text-orange-500"></i> 평가 진행 중</h2>
+                            <div id="quiz-container" class="space-y-4 max-h-[60vh] overflow-y-auto pr-2">${quizData.map((q, i) => `
+                                <div class="p-5 border rounded-3xl bg-white shadow-sm"><p class="font-bold mb-3">${i+1}. ${q.q}</p>${q.type === 'choice' ? q.s.map(opt => `<button onclick="setAnswer(${i}, '${opt}')" class="block w-full p-3 mb-2 border rounded-xl text-sm ${state.answers[i]===opt ? 'bg-red-600 text-white' : 'hover:bg-gray-50'}">${opt}</button>`).join('') : `<textarea oninput="state.answers[${i}]=this.value" class="w-full h-32 p-4 border rounded-2xl text-sm">${state.answers[i] || ''}</textarea>`}</div>`).join('')}</div>
+                            <button onclick="submitQuiz()" class="w-full bg-gradient-sk text-white py-4 rounded-2xl font-bold shadow-lg">제출하기</button>
+                        </div>`;
+                } else {
+                    const totalChoice = quizData.filter(q => q.type === 'choice').length;
+                    const correctChoice = quizData.filter((q, i) => q.type === 'choice' && state.answers[i] === q.a).length;
+                    const totalShort = quizData.filter(q => q.type === 'short').length;
+                    const answeredShort = quizData.filter((q, i) => q.type === 'short' && state.answers[i] && state.answers[i].trim() !== '').length;
+
+                    el.innerHTML = `
+                        <div id="capture-area" class="bg-white p-10 rounded-3xl border border-gray-200">
+                            <div class="text-center mb-8">
+                                <h2 class="text-3xl font-black text-gray-900">평가 결과 리포트</h2>
+                                <div class="mt-4 inline-block bg-gradient-sk text-white px-8 py-3 rounded-full font-bold shadow-md">${state.user.dept} | ${state.user.name}</div>
+                                <div class="mt-4 p-4 bg-gray-100 rounded-2xl font-bold text-gray-700">
+                                    객관식 점수: <span class="text-red-600">${correctChoice}</span> / ${totalChoice} | 
+                                    주관식 답변: <span class="text-red-600">${answeredShort}</span> / ${totalShort}
+                                </div>
+                                <p class="mt-4 text-gray-500 text-sm italic">수고하셨습니다!</p>
+                            </div>
+                            <div class="space-y-6">${quizData.map((q, i) => {
+                                const isCorrect = q.type === 'choice' && state.answers[i] === q.a;
+                                const isWrong = q.type === 'choice' && state.answers[i] !== q.a && state.answers[i] !== undefined;
+                                return `
+                                <div class="result-card p-6 rounded-2xl bg-gray-50">
+                                    <div class="text-md font-bold text-gray-800 mb-4">${i+1}. ${q.q}</div>
+                                    <div class="p-4 rounded-xl border ${isCorrect ? 'bg-green-50 border-green-200 text-green-800' : isWrong ? 'bg-red-50 border-red-200 text-red-800' : 'bg-white'}">
+                                        ${q.type === 'choice' ? (isCorrect ? '<i class="fa-solid fa-check-circle mr-2"></i>' : isWrong ? '<i class="fa-solid fa-times-circle mr-2"></i>' : '') : ''}
+                                        ${state.answers[i] || '<span class="text-gray-400 italic">미작성</span>'}
+                                        ${isWrong ? `<div class="mt-2 pt-2 border-t border-red-200 font-bold text-xs"><span class="text-red-600">정답:</span> ${q.a}</div>` : ''}
+                                    </div>
+                                </div>`;
+                            }).join('')}</div>
+                        </div>
+                        <div class="flex gap-4 mt-8"><button onclick="downloadImage()" class="flex-[2] bg-gradient-sk text-white py-5 rounded-2xl font-black text-lg shadow-lg">이미지 저장하기</button><button onclick="location.reload()" class="flex-1 bg-gray-800 text-white py-5 rounded-2xl font-bold text-lg">종료</button></div>`;
+                }
+            }
+            render();
+        });
+    </script>
+</body>
+</html>
